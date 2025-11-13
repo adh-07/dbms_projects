@@ -1,0 +1,263 @@
+================================================================================
+                    CALIBRATION PROCEDURE GUIDE
+================================================================================
+
+WHAT IS CALIBRATION?
+--------------------
+Calibration adjusts the RSSI-to-distance formula to match your specific:
+  - Bluetooth device (different devices have different signal strengths)
+  - Environment (walls, furniture, interference)
+  - Receiver characteristics (laptop/phone Bluetooth chip)
+
+WHY CALIBRATE?
+--------------
+Without calibration, distance estimates may be inaccurate by 50% or more.
+After calibration, accuracy improves to ±30% (typically ±0.5m at 2m distance).
+
+WHEN TO CALIBRATE?
+------------------
+Calibrate when:
+  ✓ First setting up the application
+  ✓ Using a new Bluetooth device
+  ✓ Moving to a different room/environment
+  ✓ Distance estimates seem consistently wrong
+  ✓ After system software updates
+
+DO NOT calibrate when:
+  ✗ Device signal is fluctuating rapidly
+  ✗ Multiple Bluetooth devices are active nearby
+  ✗ In a moving vehicle or elevator
+
+================================================================================
+                        CALIBRATION STEPS
+================================================================================
+
+STEP 1: PREPARATION (5 minutes)
+--------------------------------
+Materials needed:
+  ☐ Bluetooth device (headphones, speaker, phone, etc.)
+  ☐ Measuring tape or ruler (at least 5 meters)
+  ☐ Clear space with line-of-sight
+  ☐ Pen and paper for recording values
+
+Setup:
+  1. Ensure Bluetooth device is paired and connected
+  2. Place laptop/receiver on stable surface
+  3. Minimize interference:
+     - Turn off other Bluetooth devices
+     - Move away from WiFi routers
+     - Close metal doors/cabinets
+
+STEP 2: MEASURE RSSI AT 1 METER (3 minutes)
+--------------------------------------------
+This determines the "RSSI_at_1m" parameter.
+
+Procedure:
+  1. Start the application (backend + UI)
+  2. Select your device from dropdown
+  3. Using measuring tape, place device EXACTLY 1.0 meter from laptop
+     - Measure from center of laptop to center of device
+     - Keep devices at same height
+     - Ensure clear line-of-sight (no obstacles)
+
+  4. Wait for RSSI to stabilize (30-60 seconds)
+     - Watch the RSSI value in UI
+     - Ignore first few readings (they may spike)
+
+  5. Record RSSI values for 30 seconds:
+     Time    RSSI (dBm)
+     ----    ----------
+     0s      -58
+     5s      -60
+     10s     -59
+     15s     -61
+     20s     -58
+     25s     -60
+     30s     -59
+
+  6. Calculate average:
+     Average = (-58 + -60 + -59 + -61 + -58 + -60 + -59) / 7 = -59 dBm
+
+  7. This is your RSSI_at_1m value: -59
+
+  Note: Typical values range from -45 dBm (very strong) to -65 dBm (weaker)
+
+STEP 3: DETERMINE PATH LOSS EXPONENT (10 minutes)
+--------------------------------------------------
+This determines the "n" parameter (environment factor).
+
+Procedure:
+  1. Take measurements at multiple distances:
+
+     Distance    RSSI (dBm)
+     --------    ----------
+     1.0 m       -59        (from Step 2)
+     2.0 m       -65
+     3.0 m       -68
+     5.0 m       -73
+
+  2. For each distance, calculate "n" using:
+     n = (RSSI_at_1m - RSSI_measured) / (10 × log10(distance))
+
+     At 2.0m: n = (-59 - (-65)) / (10 × log10(2.0))
+                = 6 / (10 × 0.301)
+                = 6 / 3.01
+                = 1.99 ≈ 2.0
+
+     At 3.0m: n = (-59 - (-68)) / (10 × log10(3.0))
+                = 9 / (10 × 0.477)
+                = 9 / 4.77
+                = 1.89 ≈ 1.9
+
+     At 5.0m: n = (-59 - (-73)) / (10 × log10(5.0))
+                = 14 / (10 × 0.699)
+                = 14 / 6.99
+                = 2.00
+
+  3. Average the "n" values:
+     Average n = (2.0 + 1.9 + 2.0) / 3 = 1.97 ≈ 2.0
+
+  4. This is your path_loss_exponent value: 2.0
+
+  Note: Typical values:
+    - Free space (outdoors):        1.6 - 2.0
+    - Indoor (light obstacles):     2.0 - 2.5
+    - Indoor (heavy obstacles):     2.5 - 3.5
+    - Dense urban/industrial:       3.0 - 4.0
+
+STEP 4: UPDATE CALIBRATION IN APPLICATION (1 minute)
+-----------------------------------------------------
+  1. In the UI, locate the "Calibration" section at bottom
+  
+  2. Enter your values:
+     RSSI@1m:        -59
+     Path Loss Exp:  2.0
+
+  3. Click "Update Calibration" button
+
+  4. Verify in event log: "Calibration updated"
+
+  5. Settings are now saved to database and will persist
+
+STEP 5: VERIFY CALIBRATION (5 minutes)
+---------------------------------------
+  1. Place device at a known distance (e.g., 2 meters)
+  
+  2. Wait for RSSI to update (a few seconds)
+  
+  3. Check distance displayed in UI
+     Expected: ~2.0 m
+     Actual:   ______ m
+
+  4. Calculate error:
+     Error = |Actual - Expected| / Expected × 100%
+     Goal: < 30%
+
+  5. If error > 30%, try adjusting path_loss_exponent:
+     - If distance shows too HIGH → decrease n
+     - If distance shows too LOW → increase n
+
+  6. Repeat measurements at different distances:
+     1m: Expected vs Actual
+     2m: Expected vs Actual
+     3m: Expected vs Actual
+     5m: Expected vs Actual
+
+================================================================================
+                        QUICK CALIBRATION METHOD
+================================================================================
+
+For faster (less accurate) calibration:
+
+  1. Place device at 1 meter
+  2. Record average RSSI over 1 minute → use as RSSI_at_1m
+  3. Use default n = 2.0 (works for most indoor environments)
+  4. Update calibration
+  5. Test at 2-3 distances
+  6. Fine-tune n if needed:
+     - Distance too high → n = 2.2
+     - Distance too low → n = 1.8
+
+================================================================================
+                        TROUBLESHOOTING
+================================================================================
+
+PROBLEM: RSSI values fluctuate wildly (±10 dBm or more)
+SOLUTION:
+  - Increase measurement time (2-3 minutes)
+  - Check for interference (WiFi, other BT devices)
+  - Move to a different location
+  - Ensure device is not moving
+
+PROBLEM: Distance always shows "Far" even when close
+SOLUTION:
+  - RSSI_at_1m may be too high (less negative)
+  - Decrease RSSI_at_1m value (e.g., -59 → -55)
+  - Or increase path_loss_exponent (e.g., 2.0 → 2.5)
+
+PROBLEM: Distance always shows "Very Near" even when far
+SOLUTION:
+  - RSSI_at_1m may be too low (more negative)
+  - Increase RSSI_at_1m value (e.g., -59 → -63)
+  - Or decrease path_loss_exponent (e.g., 2.0 → 1.8)
+
+PROBLEM: Distance accurate at 1m but wrong at 5m
+SOLUTION:
+  - Path loss exponent needs adjustment
+  - Recalculate n using measurements at 3-5 meters
+  - Environment may be non-uniform (obstacles at distance)
+
+PROBLEM: MockBluetoothAdapter gives random RSSI
+SOLUTION:
+  - This is expected behavior for testing
+  - Calibration won't work with mock data
+  - Use real Bluetooth adapter for actual calibration
+
+================================================================================
+                        CALIBRATION DATA SHEET
+================================================================================
+
+Date: _______________
+Device: _____________
+Environment: ________
+
+STEP 2: RSSI at 1 meter
+-----------------------
+Reading 1:  _____ dBm
+Reading 2:  _____ dBm
+Reading 3:  _____ dBm
+Reading 4:  _____ dBm
+Reading 5:  _____ dBm
+Reading 6:  _____ dBm
+
+Average:    _____ dBm  → RSSI_at_1m
+
+STEP 3: Path Loss Exponent
+---------------------------
+Distance (m)    RSSI (dBm)    Calculated n
+------------    ----------    ------------
+1.0             _____         N/A
+2.0             _____         _____
+3.0             _____         _____
+5.0             _____         _____
+
+Average n:      _____  → path_loss_exponent
+
+STEP 5: Verification
+--------------------
+Distance (m)    Expected (m)    Actual (m)    Error %
+------------    ------------    ----------    -------
+1.0             1.0             _____         _____
+2.0             2.0             _____         _____
+3.0             3.0             _____         _____
+5.0             5.0             _____         _____
+
+Overall Accuracy:  _____ %
+
+FINAL CALIBRATION VALUES:
+RSSI_at_1m:           _____
+path_loss_exponent:   _____
+
+================================================================================
+                    END OF CALIBRATION PROCEDURE
+================================================================================

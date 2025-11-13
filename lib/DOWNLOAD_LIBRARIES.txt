@@ -1,0 +1,76 @@
+Required Libraries for Bluetooth Device Tracker
+================================================
+
+Download the following JAR files and place them in this lib/ folder:
+
+1. PostgreSQL JDBC Driver (REQUIRED)
+   ---------------------------------------
+   File: postgresql-42.7.1.jar (or latest version)
+   URL: https://jdbc.postgresql.org/download/
+   Direct: https://jdbc.postgresql.org/download/postgresql-42.7.1.jar
+   
+   Purpose: Database connectivity
+
+2. JavaFX SDK (REQUIRED - not a JAR, separate installation)
+   ---------------------------------------------------------
+   URL: https://gluonhq.com/products/javafx/
+   
+   Download the SDK for your platform:
+   - Windows: javafx-sdk-17.0.9-windows.zip
+   - Linux: javafx-sdk-17.0.9-linux.tar.gz
+   - macOS: javafx-sdk-17.0.9-macos.zip
+   
+   Extract and set environment variable:
+   - Windows: set JAVAFX_HOME=C:\path\to\javafx-sdk-17
+   - Linux/Mac: export JAVAFX_HOME=/path/to/javafx-sdk-17
+
+3. Bluecove (OPTIONAL - for Windows real Bluetooth)
+   ------------------------------------------------
+   File: bluecove-2.1.1.jar
+   URL: http://bluecove.org/
+   Direct: https://sourceforge.net/projects/bluecove/files/BlueCove/2.1.1/bluecove-2.1.1.jar
+   
+   Also download:
+   File: bluecove-gpl-2.1.1.jar
+   Direct: https://sourceforge.net/projects/bluecove/files/BlueCove/2.1.1/bluecove-gpl-2.1.1.jar
+   
+   Purpose: Windows Bluetooth support (JSR-82 implementation)
+
+4. bluez-dbus (OPTIONAL - for Linux real Bluetooth)
+   ------------------------------------------------
+   Maven Central: org.bluez/bluez-dbus
+   URL: https://mvnrepository.com/artifact/com.github.hypfvieh/bluez-dbus
+   
+   Download all JARs from Maven Central:
+   - bluez-dbus-0.1.4.jar
+   - dbus-java-3.3.2.jar (dependency)
+   
+   Purpose: Linux BlueZ integration via D-Bus
+
+QUICK DOWNLOAD (Copy-paste into browser):
+==========================================
+
+PostgreSQL JDBC:
+https://jdbc.postgresql.org/download/postgresql-42.7.1.jar
+
+Bluecove (Windows):
+https://sourceforge.net/projects/bluecove/files/BlueCove/2.1.1/bluecove-2.1.1.jar
+https://sourceforge.net/projects/bluecove/files/BlueCove/2.1.1/bluecove-gpl-2.1.1.jar
+
+JavaFX SDK:
+https://gluonhq.com/products/javafx/
+
+VERIFICATION:
+=============
+
+After downloading, your lib/ folder should contain AT MINIMUM:
+  lib/
+    postgresql-42.7.1.jar
+
+For Windows Bluetooth support, also include:
+  lib/
+    bluecove-2.1.1.jar
+    bluecove-gpl-2.1.1.jar
+
+Note: The application will work with MockBluetoothAdapter (simulated data)
+      without any optional Bluetooth libraries.

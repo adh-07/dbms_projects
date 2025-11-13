@@ -1,0 +1,308 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║           BLUETOOTH DEVICE TRACKER - QUICK REFERENCE CARD                  ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ QUICK START (5 MINUTES)                                                    │
+└────────────────────────────────────────────────────────────────────────────┘
+
+1. Download PostgreSQL JDBC: https://jdbc.postgresql.org/download/
+   Place in: lib/postgresql-42.7.1.jar
+
+2. Install JavaFX SDK: https://gluonhq.com/products/javafx/
+   Set: JAVAFX_HOME=C:\path\to\javafx-sdk-17
+
+3. Setup Database:
+   CREATE DATABASE bttracker;
+   \c bttracker
+   \i sql/schema.sql
+
+4. Build:
+   Windows: build.bat
+   Linux:   ./build.sh
+
+5. Run Backend:
+   Windows: run-backend.bat
+   Linux:   ./run-backend.sh
+
+6. Run UI:
+   Windows: run-ui.bat
+   Linux:   ./run-ui.sh
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ REST API ENDPOINTS                                                         │
+└────────────────────────────────────────────────────────────────────────────┘
+
+GET  http://localhost:8080/api/devices
+     → List all Bluetooth devices
+
+GET  http://localhost:8080/api/device/{id}/rssi
+     → Get current RSSI, distance, proximity for device
+
+GET  http://localhost:8080/api/logs?deviceId={id}&limit={n}
+     → Get scan history (recent n events)
+
+GET  http://localhost:8080/api/calibration
+     → Get current calibration settings
+
+POST http://localhost:8080/api/calibration
+     Body: {"rssiAt1m":-59,"pathLossExponent":2.0}
+     → Update calibration settings
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ DISTANCE FORMULA                                                           │
+└────────────────────────────────────────────────────────────────────────────┘
+
+distance(meters) = 10^((RSSI_at_1m - RSSI) / (10 × n))
+
+Where:
+  RSSI_at_1m = Calibrated RSSI at 1 meter (e.g., -59 dBm)
+  RSSI       = Measured signal strength (e.g., -65 dBm)
+  n          = Path loss exponent (1.6-3.5, typically 2.0)
+
+Proximity Zones:
+  Very Near: < 0.8 m
+  Near:      0.8 - 2.0 m
+  Medium:    2.0 - 5.0 m
+  Far:       > 5.0 m
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ CALIBRATION (3 STEPS)                                                      │
+└────────────────────────────────────────────────────────────────────────────┘
+
+1. Place device at exactly 1.0 meter
+2. Record average RSSI over 30-60 seconds → RSSI_at_1m
+3. Use n = 2.0 for indoor, or calculate from multiple distances
+4. Update in UI: RSSI@1m field, Path Loss Exp field, click "Update Calibration"
+
+See CALIBRATION_PROCEDURE.txt for detailed steps.
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ CONFIGURATION                                                              │
+└────────────────────────────────────────────────────────────────────────────┘
+
+Database: Edit run-backend.bat or run-backend.sh
+  -Ddb.url=jdbc:postgresql://localhost:5432/bttracker
+  -Ddb.user=postgres
+  -Ddb.password=yourpassword
+
+API Port:
+  -Dapi.port=8080
+
+Scan Interval:
+  -Dmonitor.interval=2000  (milliseconds)
+
+UI API Endpoint: Edit MainApplication.java line 18
+  private static final String API_BASE = "http://localhost:8080";
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ TROUBLESHOOTING                                                            │
+└────────────────────────────────────────────────────────────────────────────┘
+
+"Class not found"
+  → Check lib/postgresql.jar exists
+
+"JavaFX components not found"
+  → Set JAVAFX_HOME environment variable
+
+"Connection refused" (UI → Backend)
+  → Ensure backend is running: curl http://localhost:8080/api/devices
+
+"Database connection failed"
+  → Verify PostgreSQL running: psql -U postgres
+  → Check database exists: \l
+
+"No Bluetooth devices found"
+  → Using MockBluetoothAdapter (demo mode) - expected behavior
+  → For real BT, implement platform-specific adapter (see PLATFORM_GUIDE.md)
+
+Distance inaccurate
+  → Calibrate! See CALIBRATION_PROCEDURE.txt
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ DATABASE SCHEMA                                                            │
+└────────────────────────────────────────────────────────────────────────────┘
+
+devices:
+  id (PK)         TEXT                 - MAC address
+  name            TEXT                 - Device name
+  connected       BOOLEAN              - Connection status
+  last_seen       TIMESTAMP WITH TZ    - Last seen time
+
+scan_events:
+  id (PK)         BIGSERIAL            - Auto-increment
+  device_id (FK)  TEXT                 - References devices(id)
+  rssi            INTEGER              - Signal strength (dBm)
+  distance        DOUBLE PRECISION     - Calculated distance (m)
+  ts              TIMESTAMP WITH TZ    - Timestamp
+
+calibration_settings:
+  id (PK)         SMALLINT             - Always 1 (singleton)
+  rssi_at_1m      INTEGER              - Calibrated RSSI at 1m
+  path_loss_exponent  DOUBLE PRECISION - Environment factor
+  updated_at      TIMESTAMP WITH TZ    - Last update
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ FILE LOCATIONS                                                             │
+└────────────────────────────────────────────────────────────────────────────┘
+
+Documentation:
+  README.md                    - Complete guide
+  QUICKSTART.md                - 5-minute start
+  ARCHITECTURE.md              - Architecture diagrams
+  PLATFORM_GUIDE.md            - Cross-platform BT implementation
+  TESTING.md                   - Testing procedures
+  CALIBRATION_PROCEDURE.txt    - Calibration guide
+  PROJECT_SUMMARY.txt          - Project overview
+
+Source Code:
+  src/com/bttracker/backend/   - Backend (3 files)
+  src/com/bttracker/core/      - Core logic (7 files)
+  src/com/bttracker/ui/        - JavaFX UI (2 files)
+
+Database:
+  sql/schema.sql               - PostgreSQL schema
+
+Build:
+  build.bat, build.sh          - Build scripts
+  run-backend.bat/.sh          - Backend launchers
+  run-ui.bat/.sh               - UI launchers
+
+Libraries:
+  lib/DOWNLOAD_LIBRARIES.txt   - Download instructions
+  lib/postgresql-42.7.1.jar    - PostgreSQL JDBC (download)
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ TESTING COMMANDS                                                           │
+└────────────────────────────────────────────────────────────────────────────┘
+
+Test Backend Running:
+  curl http://localhost:8080/api/devices
+
+Test Database:
+  psql -U postgres -d bttracker -c "SELECT COUNT(*) FROM scan_events;"
+
+Test Calibration:
+  curl http://localhost:8080/api/calibration
+
+Update Calibration:
+  curl -X POST http://localhost:8080/api/calibration \
+    -H "Content-Type: application/json" \
+    -d '{"rssiAt1m":-55,"pathLossExponent":2.5}'
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ PLATFORM-SPECIFIC BLUETOOTH                                                │
+└────────────────────────────────────────────────────────────────────────────┘
+
+Windows:
+  Library: Bluecove (http://bluecove.org/)
+  Download: bluecove-2.1.1.jar, bluecove-gpl-2.1.1.jar
+  Place in: lib/
+  Or: JNI wrapper for Windows Bluetooth API
+
+Linux:
+  Library: bluez-dbus-java
+  Requires: BlueZ installed, user in bluetooth group
+  Download: bluez-dbus-0.1.4.jar + dependencies
+
+macOS:
+  Library: IOBluetooth framework via JNI
+  Requires: Native library (.dylib)
+  Build: clang with -framework IOBluetooth
+
+Current: MockBluetoothAdapter (simulated data for testing)
+
+See PLATFORM_GUIDE.md for implementation details.
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ TYPICAL RSSI VALUES                                                        │
+└────────────────────────────────────────────────────────────────────────────┘
+
+Distance    RSSI Range    Proximity
+--------    ----------    ---------
+< 0.5 m     -30 to -50    Very Near
+0.5 - 1 m   -45 to -60    Very Near
+1 - 2 m     -55 to -65    Near
+2 - 5 m     -60 to -75    Medium
+5 - 10 m    -70 to -85    Far
+> 10 m      -80 to -100   Far
+
+Note: Values vary by device, environment, and obstacles.
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ PATH LOSS EXPONENT (n) VALUES                                              │
+└────────────────────────────────────────────────────────────────────────────┘
+
+Environment                         n value
+-----------                         -------
+Free space (outdoors, no obstacles)   2.0
+Office (light obstacles)              2.5
+Home (furniture, walls)               2.7
+Dense office (cubicles)               3.0
+Factory (metal, machinery)            3.5
+
+Start with n=2.0, adjust based on calibration measurements.
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ UI FEATURES                                                                │
+└────────────────────────────────────────────────────────────────────────────┘
+
+Top:
+  - Device Selector (dropdown)
+  - Refresh Devices button
+
+Center:
+  - Proximity Gauge (circular, color-coded with needle)
+  - RSSI Display (dBm)
+  - Distance Display (meters)
+
+Right:
+  - RSSI History Chart (time series, last 50 points)
+
+Bottom:
+  - Event Log (connection events, calibration updates)
+  - Calibration Controls (RSSI@1m, Path Loss Exp, Update button)
+
+Updates: Every 2 seconds (configurable)
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ MANUAL BUILD COMMANDS                                                      │
+└────────────────────────────────────────────────────────────────────────────┘
+
+Compile:
+  javac -d build -cp "lib/*;%JAVAFX_HOME%\lib\*" -sourcepath src \
+    src\com\bttracker\backend\Main.java \
+    src\com\bttracker\ui\MainApplication.java
+
+Package Backend:
+  jar cfe bttracker-backend.jar com.bttracker.backend.Main -C build .
+
+Package UI:
+  jar cfe bttracker-ui.jar com.bttracker.ui.MainApplication -C build .
+
+Run Backend:
+  java -cp "bttracker-backend.jar;lib\postgresql.jar" \
+    com.bttracker.backend.Main
+
+Run UI:
+  java --module-path "%JAVAFX_HOME%\lib" \
+    --add-modules javafx.controls,javafx.graphics \
+    -cp "bttracker-ui.jar" \
+    com.bttracker.ui.MainApplication
+
+(Windows: use ; and \, Linux/macOS: use : and /)
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│ SUPPORT                                                                    │
+└────────────────────────────────────────────────────────────────────────────┘
+
+Complete Documentation:  README.md
+Quick Start:             QUICKSTART.md
+Architecture:            ARCHITECTURE.md
+Platform Setup:          PLATFORM_GUIDE.md
+Testing:                 TESTING.md
+Calibration:             CALIBRATION_PROCEDURE.txt
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║                            END OF QUICK REFERENCE                          ║
+╚════════════════════════════════════════════════════════════════════════════╝
